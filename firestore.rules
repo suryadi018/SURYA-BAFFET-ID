@@ -1,0 +1,160 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'dailyTarget', 'monthlyTarget', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'dailyTarget', 'monthlyTarget', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() <= 254
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && (!data.keys().hasAny(['photoURL']) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (data.dailyTarget is int || data.dailyTarget is float)
+        && data.dailyTarget >= 0
+        && data.dailyTarget <= 100000000
+        && (data.monthlyTarget is int || data.monthlyTarget is float)
+        && data.monthlyTarget >= 0
+        && data.monthlyTarget <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradeRecord(data, userId, tradeId) {
+      return data.keys().hasAll(['id', 'uid', 'date', 'pair', 'direction', 'lot', 'entry', 'sl', 'tp', 'pl', 'tag', 'emotion', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'date', 'pair', 'direction', 'lot', 'entry', 'sl', 'tp', 'pl', 'tag', 'emotion', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == tradeId
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.pair is string
+        && data.pair.size() >= 1
+        && data.pair.size() <= 32
+        && data.direction is string
+        && data.direction.size() <= 10
+        && data.direction in ['Buy', 'Sell']
+        && (data.lot is int || data.lot is float)
+        && data.lot >= 0
+        && data.lot <= 100000
+        && (data.entry is int || data.entry is float)
+        && data.entry >= 0
+        && (data.sl is int || data.sl is float)
+        && data.sl >= 0
+        && (data.tp is int || data.tp is float)
+        && data.tp >= 0
+        && (data.pl is int || data.pl is float)
+        && data.pl >= -1000000000
+        && data.pl <= 1000000000
+        && data.tag is string
+        && data.tag.size() <= 60
+        && data.emotion is string
+        && data.emotion.size() <= 60
+        && data.notes is string
+        && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['dailyTarget', 'monthlyTarget', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'dailyTarget', 'monthlyTarget', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /trades/{tradeId} {
+        allow get: if isValidId(userId)
+          && isValidId(tradeId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isOwner(userId)
+          && existing().uid == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(tradeId)
+          && isVerifiedOwner(userId)
+          && isValidTradeRecord(incoming(), userId, tradeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(tradeId)
+          && isVerifiedOwner(userId)
+          && isValidTradeRecord(incoming(), userId, tradeId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'pair', 'direction', 'lot', 'entry', 'sl', 'tp', 'pl', 'tag', 'emotion', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(tradeId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}
