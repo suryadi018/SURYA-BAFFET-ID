@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import {
+  browserPopupRedirectResolver,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -478,16 +479,75 @@ async function clearAllTrades(): Promise<void> {
   existingTradeIds.clear();
 }
 
+function formatFirebaseAuthError(err: unknown): Error & {
+  code?: string;
+  hostname?: string;
+  hint?: string;
+} {
+  const rawObj = err as { code?: unknown; message?: unknown } | null;
+  const rawMsg = rawObj && typeof rawObj.message === 'string' ? rawObj.message : String(err);
+  const rawCode =
+    rawObj && typeof rawObj.code === 'string'
+      ? rawObj.code
+      : (rawMsg.match(/auth\/[a-z0-9-]+/i)?.[0] ?? '');
+  const hostname =
+    typeof window !== 'undefined' && window.location ? window.location.hostname : '';
+
+  let message = rawMsg;
+  let hint = '';
+
+  if (rawCode === 'auth/unauthorized-domain') {
+    message = `Domain "${hostname}" belum terdaftar di Firebase Authorized Domains.`;
+    hint = `Buka Firebase Console (${firebaseConfig.projectId}) → Authentication → Settings → Authorized domains → Add domain, lalu masukkan "${hostname}".`;
+  } else if (rawCode === 'auth/popup-blocked') {
+    message = 'Popup login Google diblokir oleh browser atau iframe.';
+    hint =
+      'Izinkan popup untuk situs ini di pengaturan browser, atau klik "Buka Aplikasi di Tab Penuh" lalu coba masuk lagi.';
+  } else if (rawCode === 'auth/popup-closed-by-user') {
+    message = 'Jendela login Google ditutup sebelum proses selesai.';
+  } else if (rawCode === 'auth/cancelled-popup-request') {
+    message = 'Permintaan popup sebelumnya dibatalkan karena klik ganda.';
+  } else if (rawCode === 'auth/operation-not-allowed') {
+    message = 'Login Google belum diaktifkan di proyek Firebase Anda.';
+    hint = `Aktifkan provider Google di Firebase Console (${firebaseConfig.projectId}) → Authentication → Sign-in method.`;
+  } else if (rawCode === 'auth/network-request-failed') {
+    message = 'Koneksi ke server Google/Firebase terputus atau terblokir.';
+    hint = 'Periksa koneksi internet / matikan AdBlocker atau VPN yang memblokir googleapis.com.';
+  } else if (
+    rawCode === 'auth/internal-error' ||
+    rawCode === 'auth/web-storage-unsupported' ||
+    rawCode === 'auth/operation-not-supported-in-this-environment'
+  ) {
+    message = `Browser atau mode iframe memblokir sesi popup Firebase (${rawCode}).`;
+    hint =
+      'Coba buka aplikasi langsung di tab browser baru (bukan di dalam iframe preview) atau aktifkan cookie pihak ketiga sementara.';
+  }
+
+  const out = new Error(message) as Error & {
+    code?: string;
+    hostname?: string;
+    hint?: string;
+  };
+  out.code = rawCode || 'auth/unknown';
+  out.hostname = hostname;
+  out.hint = hint;
+  return out;
+}
+
 async function signInWithGoogle(): Promise<AuthUserInfo> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const cred = await signInWithPopup(auth, provider);
-  return {
-    uid: cred.user.uid,
-    email: cred.user.email || '',
-    displayName: cred.user.displayName || cred.user.email || 'Trader',
-    photoURL: cred.user.photoURL || '',
-  };
+  try {
+    const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+    return {
+      uid: cred.user.uid,
+      email: cred.user.email || '',
+      displayName: cred.user.displayName || cred.user.email || 'Trader',
+      photoURL: cred.user.photoURL || '',
+    };
+  } catch (err) {
+    throw formatFirebaseAuthError(err);
+  }
 }
 
 async function signOutGoogle(): Promise<void> {

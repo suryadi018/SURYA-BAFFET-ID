@@ -954,8 +954,8 @@
         <!-- Market Snapshot Grid (Live Summary of All 13 Tickers) -->
         <details class="bg-[#0f1623] border border-slate-800/80 rounded-xl" open>
           <summary class="px-4 py-3 text-sm font-medium text-slate-200 cursor-pointer flex items-center justify-between select-none min-h-[44px]">
-            <span>Ringkasan Harga 13 Instrumen Utama (Update Live Tiap 5 Detik)</span>
-            <span id="macro-snapshot-status" class="text-xs font-mono text-cyan-400">Live WITA</span>
+            <span>Ringkasan Harga 13 Instrumen Utama (TradingView · Update Tiap 1 Detik)</span>
+            <span id="macro-snapshot-status" class="text-xs font-mono text-cyan-400">TradingView Live · 1s</span>
           </summary>
           <div
             id="macro-snapshot-grid"
@@ -963,11 +963,25 @@
           ></div>
         </details>
 
+        <!-- News Live Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-[#0f1623] border border-slate-800/80 text-xs">
+          <div class="flex items-center gap-2 text-slate-200 font-medium">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span>Berita Makro Real-Time (Auto-Update Tiap 1 Menit)</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 font-mono tabular-nums text-[11px]">
+            <span id="macro-news-updated-at" class="text-slate-400">Menunggu sinkronisasi...</span>
+            <span id="macro-news-countdown" class="px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
+              Sync berikutnya: 60d
+            </span>
+          </div>
+        </div>
+
         <!-- News Grid -->
         <div id="macro-news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
         <p class="text-xs text-slate-500 pt-2 border-t border-slate-800/60">
-          Sumber Data Live: Kuotasi harga real-time diambil otomatis setiap 5 detik dari Yahoo Finance / Binance, dan berita makro berbahasa Indonesia diperbarui otomatis dari CNBC Indonesia, Antara Ekonomi, Detik Finance, serta ringkasan global terjemahan (seluruh waktu dalam WITA · UTC+8).
+          Sumber Data Live: Harga instrumen real-time diambil setiap 1 detik dari <span class="text-slate-300 font-medium">TradingView</span>, sedangkan berita makro global &amp; nasional (terjemahan otomatis Bahasa Indonesia) bersumber dari <span class="text-slate-300 font-medium">FXStreet, Forex Factory, The Economist, Google Finance, Myfxbook, Investing.com, CNBC Global, CNBC Indonesia, dan Antara Ekonomi</span> (WITA · UTC+8).
         </p>
       </section>
 
@@ -1113,6 +1127,14 @@
                 <span>Keluar Akun</span>
               </button>
             </div>
+          </div>
+
+          <div
+            id="settings-auth-error-box"
+            class="hidden mt-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 space-y-2"
+          >
+            <p id="settings-auth-error-msg" class="font-semibold text-rose-300"></p>
+            <p id="settings-auth-error-hint" class="text-slate-300 leading-relaxed"></p>
           </div>
         </div>
 
@@ -1798,6 +1820,73 @@ function doPost(e) {
             class="w-full py-2.5 px-4 text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-lg min-h-[42px]"
           >
             Keluar dari Akun
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: DIAGNOSTIK ERROR LOGIN GOOGLE -->
+    <div
+      id="auth-error-modal"
+      class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-error-modal-title"
+    >
+      <div class="w-full max-w-md bg-[#0f1623] border border-rose-500/40 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400"></i>
+            <h2 id="auth-error-modal-title" class="text-base font-bold text-white">
+              Kendala Login Akun Google
+            </h2>
+          </div>
+          <button
+            type="button"
+            data-close-modal="auth-error-modal"
+            class="p-1.5 text-slate-400 hover:text-white rounded-lg"
+            aria-label="Tutup"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#090d14] border border-slate-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-400">Kode Error Firebase:</span>
+            <span id="auth-error-code" class="font-mono text-rose-300 font-semibold">-</span>
+          </div>
+          <p id="auth-error-message" class="text-slate-100 font-medium leading-relaxed"></p>
+          <p id="auth-error-hint" class="text-slate-300 leading-relaxed"></p>
+          <div id="auth-error-domain-row" class="hidden pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <code id="auth-error-hostname" class="text-[11px] font-mono text-cyan-300 truncate"></code>
+            <button
+              id="copy-auth-domain-btn"
+              type="button"
+              class="px-2.5 py-1 text-[11px] font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md shrink-0"
+            >
+              Salin Domain
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <a
+            id="auth-open-newtab-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-cyan-200 bg-[#141d2e] hover:bg-slate-800 border border-slate-700 rounded-lg min-h-[38px]"
+          >
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Buka di Tab Baru</span>
+          </a>
+          <button
+            id="auth-retry-login-btn"
+            type="button"
+            class="px-4 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-lg min-h-[38px]"
+          >
+            Coba Login Lagi
           </button>
         </div>
       </div>
@@ -3615,6 +3704,38 @@ function doPost(e) {
           refreshIcons();
         }
 
+        function renderMacroSnapshots() {
+          const nowMs = Date.now();
+          const snapStatusEl = document.getElementById('macro-snapshot-status');
+          if (snapStatusEl && state.macroLastUpdatedAt) {
+            snapStatusEl.textContent = `TradingView · ${toWitaParts(nowMs).clock}`;
+          }
+
+          const snapEl = document.getElementById('macro-snapshot-grid');
+          if (!snapEl) return;
+          snapEl.innerHTML = state.liveTickers.map((item) => {
+            const chColor = item.dir === 'up' ? 'text-emerald-400' : 'text-rose-400';
+            const flash = state.priceFlashMap[item.symbol];
+            const isFlashing = flash && nowMs - flash.at < 950;
+            const borderClass = isFlashing
+              ? flash.dir === 'up'
+                ? 'border-emerald-400/70 bg-emerald-500/10'
+                : 'border-rose-400/70 bg-rose-500/10'
+              : 'border-slate-800/80 bg-[#090d14]';
+            const subLabel = item.tvSymbol ? `${item.name} · ${item.tvSymbol}` : `${item.name} · TradingView`;
+            return `
+              <div class="p-2.5 rounded-lg border transition-colors duration-200 ${borderClass}">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-white">${escapeHtml(item.symbol)}</span>
+                  <span class="font-mono tabular-nums ${chColor}">${escapeHtml(item.change)}</span>
+                </div>
+                <p class="mt-1 font-mono tabular-nums text-sm font-bold text-slate-100">${escapeHtml(item.price)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate" title="${escapeHtml(subLabel)}">${escapeHtml(item.name)} · ${escapeHtml(item.date)}</p>
+              </div>
+            `;
+          }).join('');
+        }
+
         function renderMacro() {
           const lastUpdatedEl = document.getElementById('macro-last-updated');
           if (lastUpdatedEl) {
@@ -3641,28 +3762,7 @@ function doPost(e) {
             `;
           }).join('');
 
-          const nowMs = Date.now();
-          const snapEl = document.getElementById('macro-snapshot-grid');
-          snapEl.innerHTML = state.liveTickers.map((item) => {
-            const chColor = item.dir === 'up' ? 'text-emerald-400' : 'text-rose-400';
-            const flash = state.priceFlashMap[item.symbol];
-            const isFlashing = flash && nowMs - flash.at < 2400;
-            const borderClass = isFlashing
-              ? flash.dir === 'up'
-                ? 'border-emerald-400/70 bg-emerald-500/10'
-                : 'border-rose-400/70 bg-rose-500/10'
-              : 'border-slate-800/80 bg-[#090d14]';
-            return `
-              <div class="p-2.5 rounded-lg border transition-colors duration-300 ${borderClass}">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-white">${escapeHtml(item.symbol)}</span>
-                  <span class="font-mono tabular-nums ${chColor}">${escapeHtml(item.change)}</span>
-                </div>
-                <p class="mt-1 font-mono tabular-nums text-sm font-bold text-slate-100">${escapeHtml(item.price)}</p>
-                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.name)} · ${escapeHtml(item.date)}</p>
-              </div>
-            `;
-          }).join('');
+          renderMacroSnapshots();
 
           const newsGrid = document.getElementById('macro-news-grid');
           const filteredNews =
@@ -4565,19 +4665,69 @@ function doPost(e) {
           });
 
           // Google Account Auth Buttons
+          function clearAuthErrorDiagnostics() {
+            const box = document.getElementById('settings-auth-error-box');
+            if (box) box.classList.add('hidden');
+          }
+
+          function showAuthErrorDiagnostics(err) {
+            const code = (err && typeof err === 'object' && 'code' in err && err.code) || 'auth/error';
+            const msg = err instanceof Error ? err.message : String(err);
+            const hint =
+              (err && typeof err === 'object' && 'hint' in err && err.hint) ||
+              'Pastikan domain Anda terdaftar di Firebase Authorized Domains dan popup tidak diblokir browser.';
+            const hostname =
+              (err && typeof err === 'object' && 'hostname' in err && err.hostname) ||
+              window.location.hostname;
+
+            const box = document.getElementById('settings-auth-error-box');
+            const boxMsg = document.getElementById('settings-auth-error-msg');
+            const boxHint = document.getElementById('settings-auth-error-hint');
+            if (box && boxMsg && boxHint) {
+              boxMsg.textContent = `Gagal masuk Google (${code}): ${msg}`;
+              boxHint.textContent = hint;
+              box.classList.remove('hidden');
+            }
+
+            const codeEl = document.getElementById('auth-error-code');
+            const msgEl = document.getElementById('auth-error-message');
+            const hintEl = document.getElementById('auth-error-hint');
+            const domainRow = document.getElementById('auth-error-domain-row');
+            const hostEl = document.getElementById('auth-error-hostname');
+            const newTabLink = document.getElementById('auth-open-newtab-link');
+
+            if (codeEl) codeEl.textContent = String(code);
+            if (msgEl) msgEl.textContent = msg;
+            if (hintEl) hintEl.textContent = hint;
+            if (hostEl) hostEl.textContent = hostname;
+            if (domainRow) {
+              domainRow.classList.toggle('hidden', !hostname);
+            }
+            if (newTabLink) {
+              newTabLink.href = window.location.href;
+            }
+            openModal('auth-error-modal');
+          }
+
           const handleGoogleSignIn = async () => {
             if (!window.SBFirebase) {
               showToast('Layanan Google Login sedang disiapkan, tunggu sebentar lalu coba lagi.', 'warn');
               return;
             }
+            clearAuthErrorDiagnostics();
             try {
               await window.SBFirebase.signInWithGoogle();
               closeModal('account-modal');
+              closeModal('auth-error-modal');
             } catch (err) {
+              const code = (err && typeof err === 'object' && 'code' in err && err.code) || '';
               const msg = err instanceof Error ? err.message : String(err);
-              if (!msg.includes('popup-closed-by-user')) {
-                showToast(`Gagal masuk Google: ${msg}`, 'error');
+              if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+                showToast('Login Google dibatalkan.', 'info');
+                return;
               }
+              showToast(`Gagal masuk Google: ${msg}`, 'error');
+              showAuthErrorDiagnostics(err);
             }
           };
 
@@ -4592,6 +4742,19 @@ function doPost(e) {
             }
           };
 
+          document.getElementById('copy-auth-domain-btn').addEventListener('click', async () => {
+            const host = window.location.hostname || '';
+            try {
+              await navigator.clipboard.writeText(host);
+              showToast(`Domain "${host}" disalin ke clipboard.`, 'success');
+            } catch {
+              showToast(`Salin manual domain ini: ${host}`, 'info');
+            }
+          });
+          document.getElementById('auth-retry-login-btn').addEventListener('click', () => {
+            closeModal('auth-error-modal');
+            void handleGoogleSignIn();
+          });
           document.getElementById('auth-header-btn').addEventListener('click', () => {
             if (state.authUser) {
               openModal('account-modal');
@@ -4773,7 +4936,7 @@ function doPost(e) {
           });
 
           document.getElementById('refresh-macro-btn')?.addEventListener('click', () => {
-            void fetchLiveMarket(true);
+            void fetchLiveMarket(true, true);
           });
 
           document.getElementById('refresh-calendar-btn')?.addEventListener('click', () => {
@@ -4893,9 +5056,58 @@ function doPost(e) {
           });
         }
 
-        async function fetchLiveMarket(showFeedback = false) {
+        function applyIncomingQuotes(quotes, now) {
+          if (!Array.isArray(quotes) || quotes.length === 0) return;
+          const prevMap = new Map(state.liveTickers.map((q) => [q.symbol, q]));
+          quotes.forEach((nextQ) => {
+            const prevQ = prevMap.get(nextQ.symbol);
+            if (
+              prevQ &&
+              typeof prevQ.rawPrice === 'number' &&
+              typeof nextQ.rawPrice === 'number' &&
+              nextQ.rawPrice !== prevQ.rawPrice
+            ) {
+              state.priceFlashMap[nextQ.symbol] = {
+                dir: nextQ.rawPrice > prevQ.rawPrice ? 'up' : 'down',
+                at: now,
+              };
+            }
+          });
+          state.liveTickers = quotes;
+          state.macroLastUpdatedAt = now;
+          state.macroSourceLabel = `TradingView: ${toWitaParts(now).clock}`;
+          renderTicker();
+          if (state.activeView === 'makro') {
+            renderMacroSnapshots();
+          }
+        }
+
+        let quotesLoopBusy = false;
+        async function fetchLiveQuotesTick() {
+          if (quotesLoopBusy) return;
+          quotesLoopBusy = true;
           try {
-            const res = await fetch(getAiEndpoint('/api/market/live'));
+            const res = await fetch(getAiEndpoint('/api/market/live?mode=quotes'));
+            const contentType = res.headers.get('content-type') || '';
+            if (!res.ok || !contentType.includes('application/json')) return;
+            const data = await res.json();
+            if (Array.isArray(data.quotes) && data.quotes.length > 0) {
+              applyIncomingQuotes(data.quotes, Date.now());
+            }
+          } catch {
+            // Silent retry on next 1-second tick
+          } finally {
+            quotesLoopBusy = false;
+          }
+        }
+
+        let newsLoopBusy = false;
+        async function fetchLiveMarket(showFeedback = false, force = false) {
+          if (newsLoopBusy && !force) return;
+          newsLoopBusy = true;
+          try {
+            const endpoint = force ? '/api/market/live?force=1' : '/api/market/live';
+            const res = await fetch(getAiEndpoint(endpoint));
             const contentType = res.headers.get('content-type') || '';
             if (!res.ok || !contentType.includes('application/json')) {
               throw new Error('Feed pasar belum tersedia.');
@@ -4903,42 +5115,33 @@ function doPost(e) {
             const data = await res.json();
             const now = Date.now();
             if (Array.isArray(data.quotes) && data.quotes.length > 0) {
-              const prevMap = new Map(state.liveTickers.map((q) => [q.symbol, q]));
-              data.quotes.forEach((nextQ) => {
-                const prevQ = prevMap.get(nextQ.symbol);
-                if (
-                  prevQ &&
-                  typeof prevQ.rawPrice === 'number' &&
-                  typeof nextQ.rawPrice === 'number' &&
-                  nextQ.rawPrice !== prevQ.rawPrice
-                ) {
-                  state.priceFlashMap[nextQ.symbol] = {
-                    dir: nextQ.rawPrice > prevQ.rawPrice ? 'up' : 'down',
-                    at: now,
-                  };
-                }
-              });
-              state.liveTickers = data.quotes;
+              applyIncomingQuotes(data.quotes, now);
             }
             if (Array.isArray(data.news) && data.news.length > 0) {
               state.liveNews = data.news;
             }
-            state.macroLastUpdatedAt = now;
-            state.macroSourceLabel = `Update: ${toWitaParts(now).clock}`;
-            renderTicker();
+            state.newsLastUpdatedAt = data.newsUpdatedAt ? Date.parse(data.newsUpdatedAt) || now : now;
+            state.nextNewsSyncAt = now + 60000;
+            const newsTimeEl = document.getElementById('macro-news-updated-at');
+            if (newsTimeEl) {
+              newsTimeEl.textContent = `Berita terakhir: ${toWitaParts(now).clock}`;
+            }
             if (state.activeView === 'makro') {
               renderMacro();
             }
             if (showFeedback) {
-              showToast('Harga & berita makro live diperbarui.', 'success');
+              showToast('Harga TradingView & berita global terjemahan diperbarui.', 'success');
             }
           } catch {
             state.macroSourceLabel = state.macroLastUpdatedAt
               ? `Update terakhir: ${toWitaParts(state.macroLastUpdatedAt).time}`
               : 'Menunggu koneksi feed pasar';
+            state.nextNewsSyncAt = Date.now() + 60000;
             if (showFeedback) {
               showToast('Gagal mengambil data pasar live. Mencoba ulang otomatis...', 'warn');
             }
+          } finally {
+            newsLoopBusy = false;
           }
         }
 
@@ -4993,6 +5196,15 @@ function doPost(e) {
               if (macroEl && state.macroLastUpdatedAt) {
                 macroEl.textContent = `Live: ${parts.clock}`;
               }
+              const cdEl = document.getElementById('macro-news-countdown');
+              if (cdEl) {
+                if (newsLoopBusy) {
+                  cdEl.textContent = 'Memperbarui berita...';
+                } else if (state.nextNewsSyncAt) {
+                  const remSec = Math.max(0, Math.ceil((state.nextNewsSyncAt - nowMs) / 1000));
+                  cdEl.textContent = `Sync berikutnya: ${remSec}d`;
+                }
+              }
             }
 
             if (state.activeView === 'kalender') {
@@ -5017,11 +5229,15 @@ function doPost(e) {
         }
 
         function startLiveMarketLoops() {
+          state.nextNewsSyncAt = Date.now() + 60000;
           void fetchLiveMarket();
           void fetchLiveCalendar();
           setInterval(() => {
-            if (!document.hidden) void fetchLiveMarket();
-          }, 5000);
+            if (!document.hidden) void fetchLiveQuotesTick();
+          }, 1000);
+          setInterval(() => {
+            if (!document.hidden) void fetchLiveMarket(false, false);
+          }, 60000);
           setInterval(() => {
             if (!document.hidden) void fetchLiveCalendar();
           }, 180000);
